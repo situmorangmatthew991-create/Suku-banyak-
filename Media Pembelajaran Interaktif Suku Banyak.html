@@ -1,0 +1,1485 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Media Pembelajaran Interaktif: Suku Banyak (Polinomial)</title>
+  <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              200: '#c7d2fe',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <!-- KaTeX CDN untuk render rumus matematika yang tajam -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathSafe()"></script>
+
+  <style>
+    /* Gaya tambahan untuk transisi halus, tabel Horner, dan mode cetak */
+    html {
+      scroll-behavior: smooth;
+    }
+    .tab-panel {
+      animation: fadeSlideIn 0.28s ease-out;
+    }
+    @keyframes fadeSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .horner-bracket {
+      border-left: 3px solid #4f46e5;
+      border-bottom: 3px solid #4f46e5;
+    }
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+      }
+      #summary-card {
+        box-shadow: none !important;
+        border: 2px solid #cbd5e1 !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-indigo-100 selection:text-indigo-800">
+
+  <!-- Toast / Message Box (Pengganti alert()) -->
+  <div id="toast-box" class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-2xl bg-slate-900 text-white px-5 py-3.5 shadow-xl transition-all duration-300 flex items-center gap-3">
+    <span id="toast-icon" class="text-lg">ℹ️</span>
+    <p id="toast-message" class="text-sm font-medium leading-snug"></p>
+  </div>
+
+  <!-- Header & Navigasi Utama -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm no-print">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <!-- Brand / Judul -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-500 text-white flex items-center justify-center font-extrabold text-lg shadow-sm">
+              P(x)
+            </div>
+            <div>
+              <h1 class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">
+                Suku Banyak (Polinomial)
+              </h1>
+              <p class="text-xs text-slate-500 font-medium">Media Pembelajaran Interaktif Matematika</p>
+            </div>
+          </div>
+
+          <!-- Progress Pill (Mobile) -->
+          <div class="md:hidden flex items-center gap-2 bg-indigo-50 border border-indigo-100 px-3 py-1 rounded-full">
+            <span class="text-xs font-semibold text-indigo-700" id="progress-text-mobile">0%</span>
+          </div>
+        </div>
+
+        <!-- Tab Navigasi -->
+        <nav class="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0" aria-label="Navigasi Modul">
+          <button onclick="switchMainTab('beranda')" id="nav-beranda" class="main-nav-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition-all bg-indigo-600 text-white shadow-sm">
+            <span>🏠</span> Beranda
+          </button>
+          <button onclick="switchMainTab('materi')" id="nav-materi" class="main-nav-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition-all text-slate-600 hover:bg-slate-100">
+            <span>📘</span> Materi & Simulator
+          </button>
+          <button onclick="switchMainTab('latihan')" id="nav-latihan" class="main-nav-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition-all text-slate-600 hover:bg-slate-100">
+            <span>✍️</span> Latihan Soal
+          </button>
+          <button onclick="switchMainTab('refleksi')" id="nav-refleksi" class="main-nav-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition-all text-slate-600 hover:bg-slate-100">
+            <span>🌟</span> Refleksi
+          </button>
+        </nav>
+      </div>
+
+      <!-- Progress Bar Pembelajaran -->
+      <div class="mt-2.5 flex items-center gap-3">
+        <div class="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+          <div id="global-progress-bar" class="h-full bg-gradient-to-r from-indigo-500 via-blue-500 to-emerald-500 rounded-full transition-all duration-500" style="width: 15%"></div>
+        </div>
+        <span id="global-progress-label" class="hidden sm:inline-block text-xs font-semibold text-slate-600 whitespace-nowrap">
+          Progres Belajar: 15%
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Konten Utama -->
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- ========================================================= -->
+    <!-- MODUL 1: BERANDA & TUJUAN PEMBELAJARAN                    -->
+    <!-- ========================================================= -->
+    <section id="panel-beranda" class="tab-panel space-y-6">
+      <!-- Hero Banner -->
+      <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-600 via-blue-600 to-sky-500 text-white p-6 sm:p-10 shadow-lg">
+        <div class="relative z-10 max-w-3xl space-y-4">
+          <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/15 backdrop-blur-sm text-xs sm:text-sm font-semibold">
+            ✨ Modul Interaktif Matematika SMA/SMK
+          </span>
+          <h2 class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+            Media Pembelajaran Interaktif: Suku Banyak (Polinomial)
+          </h2>
+          <p class="text-indigo-50 text-sm sm:text-base leading-relaxed">
+            Pelajari konsep dasar polinomial, cara menentukan derajat dan kesamaan suku banyak, hingga menghitung nilai polinomial dengan <strong>Cara Substitusi Biasa</strong> dan <strong>Skema Horner</strong> secara visual dan interaktif.
+          </p>
+          <div class="pt-2 flex flex-wrap items-center gap-3">
+            <button onclick="switchMainTab('materi')" class="px-6 py-3 rounded-2xl bg-white text-indigo-700 font-bold text-sm sm:text-base shadow-md hover:bg-indigo-50 active:scale-[0.99] transition-all flex items-center gap-2">
+              <span>Mulai Belajar</span>
+              <span>→</span>
+            </button>
+            <button onclick="switchMainTab('latihan')" class="px-5 py-3 rounded-2xl bg-indigo-500/40 hover:bg-indigo-500/60 border border-white/25 text-white font-semibold text-sm sm:text-base transition-all">
+              Langsung ke Latihan Soal
+            </button>
+          </div>
+        </div>
+        <!-- Dekorasi Latar -->
+        <div class="hidden lg:flex absolute right-8 top-1/2 -translate-y-1/2 w-64 h-64 rounded-3xl bg-white/10 border border-white/20 backdrop-blur-md flex-col items-center justify-center p-6 text-center rotate-3">
+          <div class="text-xs uppercase tracking-wider text-indigo-100 font-semibold mb-2">Bentuk Umum</div>
+          <div class="text-lg font-bold leading-snug">
+            $$P(x) = a_n x^n + \dots + a_1 x + a_0$$
+          </div>
+          <div class="mt-3 text-xs text-indigo-100">$n \in \text{Bilangan Cacah}$</div>
+        </div>
+      </div>
+
+      <!-- Tujuan Pembelajaran -->
+      <div class="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-sm">
+        <div class="flex items-center gap-3 mb-5">
+          <div class="w-10 h-10 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-xl font-bold">
+            🎯
+          </div>
+          <div>
+            <h3 class="text-lg sm:text-xl font-bold text-slate-900">Tujuan Pembelajaran</h3>
+            <p class="text-xs sm:text-sm text-slate-500">Setelah mempelajari modul interaktif ini, kamu diharapkan mampu:</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="rounded-2xl bg-slate-50 border border-slate-200/70 p-5 hover:border-indigo-300 transition-colors">
+            <div class="w-8 h-8 rounded-xl bg-indigo-600 text-white font-bold text-sm flex items-center justify-center mb-3">1</div>
+            <h4 class="font-bold text-slate-900 mb-1.5">Menentukan Derajat</h4>
+            <p class="text-sm text-slate-600 leading-relaxed">
+              Mengidentifikasi bentuk suku banyak serta menentukan <strong>derajat</strong> suatu suku banyak dengan tepat.
+            </p>
+          </div>
+
+          <div class="rounded-2xl bg-slate-50 border border-slate-200/70 p-5 hover:border-indigo-300 transition-colors">
+            <div class="w-8 h-8 rounded-xl bg-blue-600 text-white font-bold text-sm flex items-center justify-center mb-3">2</div>
+            <h4 class="font-bold text-slate-900 mb-1.5">Menentukan Persamaan</h4>
+            <p class="text-sm text-slate-600 leading-relaxed">
+              Mengenali unsur-unsur suku banyak (variabel, koefisien, konstanta, pangkat) dan menyelesaikan <strong>kesamaan suku banyak</strong>.
+            </p>
+          </div>
+
+          <div class="rounded-2xl bg-slate-50 border border-slate-200/70 p-5 hover:border-indigo-300 transition-colors">
+            <div class="w-8 h-8 rounded-xl bg-emerald-600 text-white font-bold text-sm flex items-center justify-center mb-3">3</div>
+            <h4 class="font-bold text-slate-900 mb-1.5">Menentukan Nilai Suku Banyak</h4>
+            <p class="text-sm text-slate-600 leading-relaxed">
+              Menghitung nilai suku banyak untuk $x = k$ menggunakan <strong>cara biasa (substitusi)</strong> dan <strong>skema Horner</strong>.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Peta Konsep Singkat -->
+      <div class="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-sm">
+        <div class="flex items-center gap-3 mb-5">
+          <div class="w-10 h-10 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center text-xl font-bold">
+            🗺️
+          </div>
+          <div>
+            <h3 class="text-lg sm:text-xl font-bold text-slate-900">Peta Konsep Materi</h3>
+            <p class="text-xs sm:text-sm text-slate-500">Alur belajar terstruktur dari pengenalan hingga evaluasi</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <button onclick="openTopicFromHome('A')" class="text-left group p-4 rounded-2xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40 transition-all">
+            <span class="text-xs font-bold text-indigo-600 uppercase tracking-wider">Topik A</span>
+            <h4 class="font-bold text-slate-900 mt-1 group-hover:text-indigo-700">Pengertian & Bentuk Umum</h4>
+            <p class="text-xs text-slate-500 mt-1">Variabel, koefisien, konstanta, dan syarat pangkat bilangan cacah.</p>
+          </button>
+
+          <button onclick="openTopicFromHome('B')" class="text-left group p-4 rounded-2xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40 transition-all">
+            <span class="text-xs font-bold text-blue-600 uppercase tracking-wider">Topik B</span>
+            <h4 class="font-bold text-slate-900 mt-1 group-hover:text-blue-700">Derajat Suku Banyak</h4>
+            <p class="text-xs text-slate-500 mt-1">Menentukan pangkat tertinggi dari variabel setelah dijabarkan.</p>
+          </button>
+
+          <button onclick="openTopicFromHome('C')" class="text-left group p-4 rounded-2xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40 transition-all">
+            <span class="text-xs font-bold text-emerald-600 uppercase tracking-wider">Topik C</span>
+            <h4 class="font-bold text-slate-900 mt-1 group-hover:text-emerald-700">Persamaan & Kesamaan</h4>
+            <p class="text-xs text-slate-500 mt-1">Menyamakan koefisien suku-suku sejenis yang berderajat sama.</p>
+          </button>
+
+          <button onclick="openTopicFromHome('D')" class="text-left group p-4 rounded-2xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40 transition-all">
+            <span class="text-xs font-bold text-amber-600 uppercase tracking-wider">Topik D</span>
+            <h4 class="font-bold text-slate-900 mt-1 group-hover:text-amber-700">Nilai Suku Banyak</h4>
+            <p class="text-xs text-slate-500 mt-1">Perbandingan Cara Substitusi Biasa & Skema Horner + Simulator.</p>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- MODUL 2: MATERI LENGKAP & SIMULATOR INTERAKTIF            -->
+    <!-- ========================================================= -->
+    <section id="panel-materi" class="tab-panel hidden space-y-6">
+      <!-- Sub-Tab Navigasi Topik A, B, C, D -->
+      <div class="bg-white rounded-3xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">📘 Eksplorasi Materi Suku Banyak</h2>
+          <span id="topic-read-badge" class="text-xs font-semibold px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100">
+            Topik Dipelajari: 1/4
+          </span>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+          <button onclick="switchTopicTab('A')" id="topic-btn-A" class="topic-tab-btn p-3 rounded-2xl text-left border-2 border-indigo-600 bg-indigo-50/70 transition-all">
+            <div class="text-xs font-bold text-indigo-600">Bagian A</div>
+            <div class="text-sm font-bold text-slate-900">Pengertian & Bentuk</div>
+          </button>
+          <button onclick="switchTopicTab('B')" id="topic-btn-B" class="topic-tab-btn p-3 rounded-2xl text-left border-2 border-slate-200 bg-white hover:border-indigo-300 transition-all">
+            <div class="text-xs font-bold text-slate-500">Bagian B</div>
+            <div class="text-sm font-bold text-slate-800">Derajat Suku Banyak</div>
+          </button>
+          <button onclick="switchTopicTab('C')" id="topic-btn-C" class="topic-tab-btn p-3 rounded-2xl text-left border-2 border-slate-200 bg-white hover:border-indigo-300 transition-all">
+            <div class="text-xs font-bold text-slate-500">Bagian C</div>
+            <div class="text-sm font-bold text-slate-800">Persamaan Polinomial</div>
+          </button>
+          <button onclick="switchTopicTab('D')" id="topic-btn-D" class="topic-tab-btn p-3 rounded-2xl text-left border-2 border-slate-200 bg-white hover:border-indigo-300 transition-all">
+            <div class="text-xs font-bold text-slate-500">Bagian D</div>
+            <div class="text-sm font-bold text-slate-800">Nilai (Biasa & Horner)</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- KONTEN TOPIK A -->
+      <div id="topic-content-A" class="topic-content space-y-5">
+        <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-5">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold">
+            Bagian A • Konsep Dasar
+          </div>
+          <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900">Pengertian & Bentuk Umum Suku Banyak</h3>
+          <p class="text-slate-700 leading-relaxed text-sm sm:text-base">
+            <strong>Suku banyak (polinomial)</strong> dalam variabel $x$ berderajat $n$ adalah suatu bentuk aljabar yang memuat pangkat bilangan cacah dari variabelnya dan dapat ditulis dalam bentuk umum:
+          </p>
+
+          <div class="p-5 rounded-2xl bg-gradient-to-r from-indigo-50 to-blue-50 border border-indigo-100 text-center overflow-x-auto">
+            <div class="text-base sm:text-xl font-bold text-indigo-950">
+              $$P(x) = a_n x^n + a_{n-1} x^{n-1} + a_{n-2} x^{n-2} + \dots + a_1 x + a_0$$
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
+              <h4 class="font-bold text-slate-900 text-sm sm:text-base">📌 Unsur-Unsur Suku Banyak:</h4>
+              <ul class="text-sm text-slate-700 space-y-1.5 list-disc list-inside">
+                <li><strong>Variabel ($x$):</strong> peubah yang nilainya dapat berganti-ganti.</li>
+                <li><strong>Pangkat ($n$):</strong> harus berupa <strong>bilangan cacah</strong> $\{0, 1, 2, 3, \dots\}$.</li>
+                <li><strong>Koefisien ($a_n, \dots, a_1$):</strong> bilangan pengali di depan variabel.</li>
+                <li><strong>Konstanta ($a_0$):</strong> suku tetap yang tidak memuat variabel ($x^0$).</li>
+                <li><strong>Suku Utama ($a_n x^n$):</strong> suku dengan pangkat tertinggi ($a_n \neq 0$).</li>
+              </ul>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-amber-50/70 border border-amber-200/80 space-y-2">
+              <h4 class="font-bold text-amber-900 text-sm sm:text-base">⚠️ Ciri Bukan Suku Banyak:</h4>
+              <p class="text-sm text-amber-900/90 leading-relaxed">
+                Sebuah bentuk aljabar <strong>bukan</strong> suku banyak apabila variabelnya memiliki:
+              </p>
+              <ul class="text-sm text-amber-900/90 space-y-1.5 list-disc list-inside">
+                <li><strong>Pangkat negatif</strong>, contoh: $\frac{2}{x} + 3x = 2x^{-1} + 3x$.</li>
+                <li><strong>Pangkat pecahan / bentuk akar</strong>, contoh: $4\sqrt{x} - 1 = 4x^{1/2} - 1$.</li>
+                <li>Variabel berada di dalam trigonometri/logaritma, contoh: $\sin x + 2$.</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Contoh Soal 1 Interaktif -->
+          <div class="rounded-2xl border-2 border-indigo-100 bg-indigo-50/30 p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-bold text-indigo-800 text-sm sm:text-base">💡 Contoh Soal 1 (Mengenali Unsur & Bentuk Polinomial)</span>
+              <button onclick="toggleSolution('sol-1')" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-all">
+                Lihat / Tutup Pembahasan
+              </button>
+            </div>
+            <p class="text-sm sm:text-base text-slate-800">
+              Perhatikan dua bentuk aljabar berikut:
+              <br />1) $f(x) = 4x^3 - 2x^2 + 7x - 9$
+              <br />2) $g(x) = 5x^4 + \frac{3}{x} - 2$
+              <br />Manakah yang merupakan suku banyak? Sebutkan koefisien $x^2$ dan konstanta pada suku banyak tersebut!
+            </p>
+            <div id="sol-1" class="hidden pt-3 border-t border-indigo-200/70 text-sm text-slate-700 space-y-2">
+              <p class="font-bold text-emerald-700">✅ Pembahasan:</p>
+              <ul class="list-disc list-inside space-y-1">
+                <li>$f(x) = 4x^3 - 2x^2 + 7x - 9$ <strong>merupakan suku banyak</strong> karena seluruh pangkat variabel $x$ adalah bilangan cacah ($3, 2, 1, 0$).</li>
+                <li>Pada $f(x)$: koefisien $x^2$ adalah <strong>$-2$</strong> dan konstantanya adalah <strong>$-9$</strong>.</li>
+                <li>$g(x) = 5x^4 + \frac{3}{x} - 2$ <strong>bukan suku banyak</strong> karena suku $\frac{3}{x} = 3x^{-1}$ memiliki pangkat negatif ($-1$).</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- KONTEN TOPIK B -->
+      <div id="topic-content-B" class="topic-content hidden space-y-5">
+        <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-5">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold">
+            Bagian B • Derajat Polinomial
+          </div>
+          <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900">Menentukan Derajat Suku Banyak</h3>
+          <p class="text-slate-700 leading-relaxed text-sm sm:text-base">
+            <strong>Derajat suku banyak</strong> adalah <strong>pangkat tertinggi dari variabel</strong> pada suku banyak tersebut dengan syarat koefisiennya tidak sama dengan nol ($a_n \neq 0$).
+          </p>
+
+          <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+            <h4 class="font-bold text-slate-900 text-sm sm:text-base">🧭 Langkah-Langkah Menentukan Derajat:</h4>
+            <ol class="list-decimal list-inside text-sm text-slate-700 space-y-1.5">
+              <li>Sederhanakan atau jabarkan bentuk suku banyak apabila masih berupa perkalian atau perpangkatan faktor.</li>
+              <li>Gabungkan dan jumlahkan suku-suku yang sejenis (memiliki pangkat variabel sama).</li>
+              <li>Amati pangkat terbesar dari variabel yang memiliki koefisien tidak nol. Itulah <strong>derajat</strong> suku banyaknya.</li>
+            </ol>
+          </div>
+
+          <!-- Contoh Soal 2 Interaktif -->
+          <div class="rounded-2xl border-2 border-blue-100 bg-blue-50/30 p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-bold text-blue-800 text-sm sm:text-base">💡 Contoh Soal 2 (Menentukan Derajat Hasil Perkalian)</span>
+              <button onclick="toggleSolution('sol-2')" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-all">
+                Lihat / Tutup Pembahasan
+              </button>
+            </div>
+            <p class="text-sm sm:text-base text-slate-800">
+              Tentukan derajat dari suku banyak $H(x) = (2x - 1)(x^2 + 3x - 4)$!
+            </p>
+            <div id="sol-2" class="hidden pt-3 border-t border-blue-200/70 text-sm text-slate-700 space-y-2">
+              <p class="font-bold text-emerald-700">✅ Pembahasan:</p>
+              <p>Jabarkan perkaliannya terlebih dahulu:</p>
+              <div class="p-3 rounded-xl bg-white border border-blue-100 overflow-x-auto">
+                $$H(x) = 2x(x^2 + 3x - 4) - 1(x^2 + 3x - 4)$$
+                $$H(x) = 2x^3 + 6x^2 - 8x - x^2 - 3x + 4$$
+                $$H(x) = 2x^3 + 5x^2 - 11x + 4$$
+              </div>
+              <p>Pangkat tertinggi dari $x$ adalah <strong>$3$</strong> (dengan koefisien $2 \neq 0$). Jadi, <strong>derajat suku banyak $H(x)$ adalah $3$</strong>.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- KONTEN TOPIK C -->
+      <div id="topic-content-C" class="topic-content hidden space-y-5">
+        <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-5">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold">
+            Bagian C • Kesamaan & Persamaan Polinomial
+          </div>
+          <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900">Menentukan Persamaan & Kesamaan Suku Banyak</h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200/80 space-y-2">
+              <h4 class="font-bold text-emerald-950 text-sm sm:text-base">1. Kesamaan Dua Suku Banyak ($P(x) \equiv Q(x)$)</h4>
+              <p class="text-sm text-slate-700 leading-relaxed">
+                Dua buah suku banyak $P(x)$ dan $Q(x)$ dikatakan <strong>identik / sama</strong> (ditulis $P(x) \equiv Q(x)$) jika dan hanya jika:
+              </p>
+              <ul class="list-disc list-inside text-sm text-slate-700 space-y-1">
+                <li>Keduanya berderajat sama.</li>
+                <li>Koefisien-koefisien suku yang berpangkat sama bernilai <strong>sama besar</strong>.</li>
+              </ul>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+              <h4 class="font-bold text-slate-900 text-sm sm:text-base">2. Persamaan Suku Banyak ($P(x) = 0$)</h4>
+              <p class="text-sm text-slate-700 leading-relaxed">
+                Kalimat terbuka yang menyatakan hubungan sama dengan nol pada suatu polinomial:
+              </p>
+              <div class="text-sm font-semibold text-slate-800 bg-white p-2.5 rounded-xl border border-slate-200">
+                $$a_n x^n + a_{n-1} x^{n-1} + \dots + a_1 x + a_0 = 0$$
+              </div>
+              <p class="text-xs text-slate-500">Digunakan untuk menentukan akar-akar atau menyusun bentuk suku banyak dari koefisien yang diketahui.</p>
+            </div>
+          </div>
+
+          <!-- Contoh Soal 3 Interaktif -->
+          <div class="rounded-2xl border-2 border-emerald-100 bg-emerald-50/30 p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-bold text-emerald-800 text-sm sm:text-base">💡 Contoh Soal 3 (Menentukan Koefisien dari Kesamaan)</span>
+              <button onclick="toggleSolution('sol-3')" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-all">
+                Lihat / Tutup Pembahasan
+              </button>
+            </div>
+            <p class="text-sm sm:text-base text-slate-800">
+              Diketahui kesamaan suku banyak $ax^2 + (b + 2)x - 5 \equiv 3x^2 - 4x + c$. Tentukan nilai $a$, $b$, dan $c$!
+            </p>
+            <div id="sol-3" class="hidden pt-3 border-t border-emerald-200/70 text-sm text-slate-700 space-y-2">
+              <p class="font-bold text-emerald-700">✅ Pembahasan:</p>
+              <p>Samakan koefisien suku-suku yang bersesuaian (pangkatnya sama):</p>
+              <ul class="list-disc list-inside space-y-1">
+                <li>Koefisien $x^2$: $a = 3$</li>
+                <li>Koefisien $x$: $b + 2 = -4 \implies b = -4 - 2 = -6$</li>
+                <li>Konstanta: $c = -5$</li>
+              </ul>
+              <p class="font-semibold text-slate-900">Jadi, diperoleh $a = 3$, $b = -6$, dan $c = -5$.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- KONTEN TOPIK D -->
+      <div id="topic-content-D" class="topic-content hidden space-y-5">
+        <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-5">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-50 text-amber-700 text-xs font-bold">
+            Bagian D • Menghitung Nilai Suku Banyak
+          </div>
+          <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900">Menentukan Nilai Suku Banyak (Cara Biasa & Cara Horner)</h3>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+              <h4 class="font-bold text-slate-900">1. Cara Biasa (Substitusi Langsung)</h4>
+              <p class="text-sm text-slate-700 leading-relaxed">
+                Mengganti setiap variabel $x$ pada suku banyak $P(x)$ dengan bilangan $k$, lalu menghitung hasilnya sesuai urutan operasi hitung (pangkat $\rightarrow$ kali $\rightarrow$ tambah/kurang).
+              </p>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-200 space-y-2">
+              <h4 class="font-bold text-indigo-950">2. Cara Horner (Bagan / Skema Sintetik)</h4>
+              <p class="text-sm text-slate-700 leading-relaxed">
+                Susun koefisien dari pangkat tertinggi ke konstanta. <strong>Penting:</strong> Jika ada pangkat yang terlewati/kosong, tulis koefisiennya <strong>$0$</strong>. Turunkan koefisien pertama, kalikan dengan $k$, lalu jumlahkan ke bawah secara berulang.
+              </p>
+            </div>
+          </div>
+
+          <!-- Contoh Soal 4 Interaktif -->
+          <div class="rounded-2xl border-2 border-amber-100 bg-amber-50/30 p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-bold text-amber-900 text-sm sm:text-base">💡 Contoh Soal 4 (Perbandingan Cara Biasa vs Horner)</span>
+              <button onclick="toggleSolution('sol-4')" class="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold transition-all">
+                Lihat / Tutup Pembahasan
+              </button>
+            </div>
+            <p class="text-sm sm:text-base text-slate-800">
+              Diketahui suku banyak $P(x) = 2x^3 - 5x^2 + 3x - 8$. Hitunglah nilai $P(3)$ dengan <strong>cara biasa</strong> dan <strong>cara Horner</strong>!
+            </p>
+            <div id="sol-4" class="hidden pt-3 border-t border-amber-200/70 text-sm text-slate-700 space-y-4">
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div class="p-4 rounded-xl bg-white border border-slate-200 space-y-1.5">
+                  <div class="font-bold text-indigo-700">🔹 Metode 1: Cara Substitusi Biasa</div>
+                  <p>$P(3) = 2(3)^3 - 5(3)^2 + 3(3) - 8$</p>
+                  <p>$P(3) = 2(27) - 5(9) + 9 - 8$</p>
+                  <p>$P(3) = 54 - 45 + 9 - 8 = \mathbf{10}$</p>
+                </div>
+
+                <div class="p-4 rounded-xl bg-white border border-slate-200 space-y-2 overflow-x-auto">
+                  <div class="font-bold text-emerald-700">🔹 Metode 2: Skema Horner ($x = 3$)</div>
+                  <table class="w-full text-center text-sm border-collapse">
+                    <thead>
+                      <tr class="text-xs text-slate-500">
+                        <th class="p-1"></th>
+                        <th class="p-1">$x^3$</th>
+                        <th class="p-1">$x^2$</th>
+                        <th class="p-1">$x^1$</th>
+                        <th class="p-1">$x^0$</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td class="p-1.5 font-bold text-indigo-700 border-r-2 border-indigo-600">$x = 3$</td>
+                        <td class="p-1.5 font-semibold">2</td>
+                        <td class="p-1.5 font-semibold">-5</td>
+                        <td class="p-1.5 font-semibold">3</td>
+                        <td class="p-1.5 font-semibold">-8</td>
+                      </tr>
+                      <tr>
+                        <td class="p-1.5 text-xs text-slate-500 border-r-2 border-b-2 border-indigo-600">Kali 3</td>
+                        <td class="p-1.5 border-b-2 border-indigo-600 text-slate-400">↓</td>
+                        <td class="p-1.5 border-b-2 border-indigo-600 text-blue-600 font-medium">6</td>
+                        <td class="p-1.5 border-b-2 border-indigo-600 text-blue-600 font-medium">3</td>
+                        <td class="p-1.5 border-b-2 border-indigo-600 text-blue-600 font-medium">18</td>
+                      </tr>
+                      <tr>
+                        <td class="p-1.5 text-xs font-bold text-emerald-700">Jumlah (+)</td>
+                        <td class="p-1.5 font-bold">2</td>
+                        <td class="p-1.5 font-bold">1</td>
+                        <td class="p-1.5 font-bold">6</td>
+                        <td class="p-1.5 font-extrabold bg-emerald-100 text-emerald-800 rounded-lg">10</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========================================================= -->
+      <!-- SIMULATOR / KALKULATOR INTERAKTIF SUKU BANYAK             -->
+      <!-- ========================================================= -->
+      <div class="bg-white rounded-3xl border-2 border-indigo-200/80 p-6 sm:p-8 shadow-md space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 pb-4">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center text-xl shadow-sm">
+              🧮
+            </div>
+            <div>
+              <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">Simulator Interaktif Suku Banyak</h3>
+              <p class="text-xs sm:text-sm text-slate-500">Uji coba koefisien dan nilai $x = k$ untuk melihat langkah Substitusi & Skema Horner otomatis</p>
+            </div>
+          </div>
+          <button onclick="loadPresetSimulator()" class="self-start sm:self-auto px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition-colors">
+            🎲 Contoh Soal Acak
+          </button>
+        </div>
+
+        <!-- Kontrol Input Simulator -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end bg-slate-50 p-4 sm:p-5 rounded-2xl border border-slate-200/80">
+          <div class="md:col-span-3">
+            <label for="sim-degree" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+              Pilih Derajat ($n$)
+            </label>
+            <select id="sim-degree" onchange="buildSimulatorInputs()" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="2">Derajat 2 (Kuadrat)</option>
+              <option value="3" selected>Derajat 3 (Kubik)</option>
+              <option value="4">Derajat 4 (Kuartik)</option>
+            </select>
+          </div>
+
+          <div id="sim-coeff-container" class="md:col-span-6 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <!-- Input koefisien di-render dinamis oleh JS -->
+          </div>
+
+          <div class="md:col-span-3">
+            <label for="sim-x-val" class="block text-xs font-bold text-indigo-700 uppercase tracking-wider mb-1.5">
+              Nilai $x = k$
+            </label>
+            <input type="number" id="sim-x-val" value="3" oninput="calculateSimulator()" class="w-full rounded-xl border-2 border-indigo-300 bg-white px-3.5 py-2 text-sm font-bold text-indigo-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <!-- Output Simulator -->
+        <div id="sim-output" class="space-y-5">
+          <!-- Ringkasan Identitas Polinomial -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-100">
+              <div class="text-xs font-semibold text-indigo-600">Bentuk Polinomial $P(x)$</div>
+              <div id="sim-poly-str" class="text-sm sm:text-base font-extrabold text-slate-900 mt-1 break-words"></div>
+            </div>
+            <div class="p-4 rounded-2xl bg-blue-50/70 border border-blue-100">
+              <div class="text-xs font-semibold text-blue-600">Derajat & Suku Utama</div>
+              <div id="sim-deg-str" class="text-sm sm:text-base font-extrabold text-slate-900 mt-1"></div>
+            </div>
+            <div class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-100">
+              <div class="text-xs font-semibold text-emerald-700">Konstanta ($a_0$) & Nilai Akhir</div>
+              <div id="sim-const-str" class="text-sm sm:text-base font-extrabold text-emerald-900 mt-1"></div>
+            </div>
+          </div>
+
+          <!-- Perbandingan Langkah Substitusi & Skema Horner -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <!-- Langkah Cara Biasa -->
+            <div class="rounded-2xl border border-slate-200 p-5 bg-white space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h4 class="font-bold text-slate-900 text-sm sm:text-base">1️⃣ Langkah Cara Biasa (Substitusi)</h4>
+                <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">Langkah demi Langkah</span>
+              </div>
+              <div id="sim-sub-steps" class="text-sm text-slate-700 space-y-1.5 bg-slate-50 p-4 rounded-xl border border-slate-100 font-mono text-xs sm:text-sm overflow-x-auto"></div>
+            </div>
+
+            <!-- Visualisasi Tabel Skema Horner -->
+            <div class="rounded-2xl border border-indigo-200 p-5 bg-indigo-50/20 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h4 class="font-bold text-indigo-950 text-sm sm:text-base">2️⃣ Visualisasi Skema Horner</h4>
+                <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700">Bagan Sintetik</span>
+              </div>
+              <div id="sim-horner-table" class="overflow-x-auto bg-white p-4 rounded-xl border border-indigo-100"></div>
+              <p class="text-xs text-slate-500">
+                *Catatan: Angka pada kotak hijau di pojok kanan bawah merupakan hasil akhir nilai suku banyak $P(k)$.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tombol Lanjut ke Latihan Soal -->
+      <div class="flex justify-end">
+        <button onclick="switchMainTab('latihan')" class="px-6 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md transition-all flex items-center gap-2">
+          <span>Lanjut ke Latihan Soal (10 Soal)</span>
+          <span>→</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- MODUL 3: LATIHAN SOAL (7 PILIHAN GANDA + 3 ESSAY)         -->
+    <!-- ========================================================= -->
+    <section id="panel-latihan" class="tab-panel hidden space-y-8">
+      <!-- Header Skor & Status Kuis -->
+      <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">✍️ Latihan Soal Suku Banyak</h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Terdiri dari 7 soal Pilihan Ganda (penilaian otomatis) dan 3 soal Essay (pembahasan mandiri).</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="px-4 py-2.5 rounded-2xl bg-indigo-50 border border-indigo-100 text-center">
+            <div class="text-xs font-semibold text-indigo-600">Skor Pilihan Ganda</div>
+            <div id="quiz-score-display" class="text-xl font-extrabold text-indigo-900">0 / 100</div>
+          </div>
+          <button onclick="resetQuiz()" class="px-4 py-2.5 rounded-2xl border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-bold transition-colors">
+            🔄 Ulangi Kuis
+          </button>
+        </div>
+      </div>
+
+      <!-- BAGIAN A: 7 SOAL PILIHAN GANDA -->
+      <div class="space-y-4">
+        <div class="flex items-center gap-2.5">
+          <span class="px-3 py-1 rounded-xl bg-indigo-600 text-white text-xs font-bold">Bagian A</span>
+          <h3 class="text-lg font-extrabold text-slate-900">Soal Pilihan Ganda (7 Soal)</h3>
+        </div>
+        <div id="mcq-container" class="space-y-4">
+          <!-- Di-render oleh JS -->
+        </div>
+      </div>
+
+      <!-- BAGIAN B: 3 SOAL ESSAY / URAIAN -->
+      <div class="space-y-4 pt-2">
+        <div class="flex items-center gap-2.5">
+          <span class="px-3 py-1 rounded-xl bg-emerald-600 text-white text-xs font-bold">Bagian B</span>
+          <h3 class="text-lg font-extrabold text-slate-900">Soal Essay / Uraian (3 Soal)</h3>
+        </div>
+        <div id="essay-container" class="space-y-4">
+          <!-- Di-render oleh JS -->
+        </div>
+      </div>
+
+      <!-- Tombol Lanjut ke Refleksi -->
+      <div class="flex justify-end">
+        <button onclick="switchMainTab('refleksi')" class="px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md transition-all flex items-center gap-2">
+          <span>Lanjut ke Lembar Refleksi</span>
+          <span>→</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- MODUL 4: REFLEKSI PEMBELAJARAN                            -->
+    <!-- ========================================================= -->
+    <section id="panel-refleksi" class="tab-panel hidden space-y-6">
+      <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
+        <div class="flex items-center gap-3 border-b border-slate-100 pb-4">
+          <div class="w-11 h-11 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center text-2xl">
+            🌟
+          </div>
+          <div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Refleksi Pembelajaran</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Evaluasi pemahamanmu setelah mempelajari materi dan mengerjakan latihan soal Suku Banyak.</p>
+          </div>
+        </div>
+
+        <form id="reflection-form" onsubmit="handleSaveReflection(event)" class="space-y-5">
+          <!-- Identitas Siswa -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="student-name" class="block text-sm font-bold text-slate-800 mb-1.5">Nama Lengkap Siswa</label>
+              <input type="text" id="student-name" placeholder="Contoh: Rina Kartika" required class="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label for="student-class" class="block text-sm font-bold text-slate-800 mb-1.5">Kelas</label>
+              <input type="text" id="student-class" placeholder="Contoh: XI IPA 2" required class="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+
+          <!-- Topik Paling Dipahami & Menantang -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label for="ref-easiest" class="block text-sm font-bold text-slate-800 mb-1.5">
+                1. Bagian materi mana yang paling mudah kamu pahami?
+              </label>
+              <select id="ref-easiest" class="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="Pengertian & Unsur Suku Banyak">Pengertian & Unsur Suku Banyak</option>
+                <option value="Menentukan Derajat Suku Banyak">Menentukan Derajat Suku Banyak</option>
+                <option value="Kesamaan & Persamaan Suku Banyak">Kesamaan & Persamaan Suku Banyak</option>
+                <option value="Menghitung Nilai dengan Cara Biasa">Menghitung Nilai dengan Cara Biasa</option>
+                <option value="Menghitung Nilai dengan Skema Horner">Menghitung Nilai dengan Skema Horner</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="ref-hardest" class="block text-sm font-bold text-slate-800 mb-1.5">
+                2. Bagian mana yang masih terasa menantang / perlu latihan lagi?
+              </label>
+              <select id="ref-hardest" class="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="Tidak ada, semua sudah cukup jelas">Tidak ada, semua sudah cukup jelas</option>
+                <option value="Membedakan suku banyak dan bukan suku banyak">Membedakan suku banyak dan bukan suku banyak</option>
+                <option value="Menjabarkan perkalian untuk mencari derajat">Menjabarkan perkalian untuk mencari derajat</option>
+                <option value="Menyelesaikan kesamaan koefisien suku banyak">Menyelesaikan kesamaan koefisien suku banyak</option>
+                <option value="Teliti tanda negatif & koefisien 0 pada Skema Horner">Teliti tanda negatif & koefisien 0 pada Skema Horner</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Refleksi Perbandingan Metode -->
+          <div>
+            <label for="ref-comparison" class="block text-sm font-bold text-slate-800 mb-1.5">
+              3. Menurut pendapatmu, kapan Cara Biasa (Substitusi) lebih praktis dan kapan Skema Horner lebih membantu?
+            </label>
+            <textarea id="ref-comparison" rows="3" placeholder="Tuliskan pendapatmu dengan bahasamu sendiri..." required class="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+          </div>
+
+          <!-- Skala Pemahaman Diri (1-5 Bintang/Emoji) -->
+          <div>
+            <label class="block text-sm font-bold text-slate-800 mb-2">
+              4. Seberapa yakin kamu menguasai materi Suku Banyak setelah belajar dengan media ini?
+            </label>
+            <div class="grid grid-cols-5 gap-2 sm:gap-3" id="rating-selector">
+              <button type="button" onclick="selectConfidence(1)" data-val="1" class="conf-btn p-3 rounded-2xl border-2 border-slate-200 hover:border-indigo-400 text-center transition-all">
+                <div class="text-2xl">😟</div>
+                <div class="text-xs font-bold text-slate-700 mt-1">1 • Belum</div>
+              </button>
+              <button type="button" onclick="selectConfidence(2)" data-val="2" class="conf-btn p-3 rounded-2xl border-2 border-slate-200 hover:border-indigo-400 text-center transition-all">
+                <div class="text-2xl">🤔</div>
+                <div class="text-xs font-bold text-slate-700 mt-1">2 • Kurang</div>
+              </button>
+              <button type="button" onclick="selectConfidence(3)" data-val="3" class="conf-btn p-3 rounded-2xl border-2 border-slate-200 hover:border-indigo-400 text-center transition-all">
+                <div class="text-2xl">🙂</div>
+                <div class="text-xs font-bold text-slate-700 mt-1">3 • Cukup</div>
+              </button>
+              <button type="button" onclick="selectConfidence(4)" data-val="4" class="conf-btn p-3 rounded-2xl border-2 border-indigo-600 bg-indigo-50 text-center transition-all">
+                <div class="text-2xl">😊</div>
+                <div class="text-xs font-bold text-indigo-800 mt-1">4 • Yakin</div>
+              </button>
+              <button type="button" onclick="selectConfidence(5)" data-val="5" class="conf-btn p-3 rounded-2xl border-2 border-slate-200 hover:border-indigo-400 text-center transition-all">
+                <div class="text-2xl">🤩</div>
+                <div class="text-xs font-bold text-slate-700 mt-1">5 • Sangat</div>
+              </button>
+            </div>
+          </div>
+
+          <div class="pt-2 flex flex-wrap items-center gap-3">
+            <button type="submit" class="px-6 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md transition-all">
+              💾 Simpan & Tampilkan Ringkasan Belajar
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- KARTU RINGKASAN BELAJAR (Tampil setelah disimpan) -->
+      <div id="summary-card" class="hidden bg-white rounded-3xl border-2 border-emerald-400 p-6 sm:p-8 shadow-lg space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-200 pb-4">
+          <div>
+            <span class="inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold mb-1">
+              ✅ Laporan Hasil Belajar Suku Banyak
+            </span>
+            <h3 id="sum-student-header" class="text-xl font-extrabold text-slate-900"></h3>
+            <p id="sum-timestamp" class="text-xs text-slate-500"></p>
+          </div>
+          <button onclick="window.print()" class="no-print px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-2 self-start">
+            <span>🖨️</span> Cetak / Simpan PDF
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="p-4 rounded-2xl bg-indigo-50 border border-indigo-100">
+            <div class="text-xs font-semibold text-indigo-600">Skor Pilihan Ganda</div>
+            <div id="sum-mcq-score" class="text-2xl font-extrabold text-indigo-950 mt-1"></div>
+          </div>
+          <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-100">
+            <div class="text-xs font-semibold text-emerald-700">Status Soal Essay</div>
+            <div id="sum-essay-status" class="text-lg font-extrabold text-emerald-950 mt-1"></div>
+          </div>
+          <div class="p-4 rounded-2xl bg-amber-50 border border-amber-100">
+            <div class="text-xs font-semibold text-amber-700">Tingkat Kepercayaan Diri</div>
+            <div id="sum-confidence" class="text-lg font-extrabold text-amber-950 mt-1"></div>
+          </div>
+        </div>
+
+        <div class="space-y-2.5 bg-slate-50 p-5 rounded-2xl border border-slate-200 text-sm">
+          <div><strong class="text-slate-900">Materi Paling Dipahami:</strong> <span id="sum-easiest" class="text-slate-700"></span></div>
+          <div><strong class="text-slate-900">Materi Perlu Latihan:</strong> <span id="sum-hardest" class="text-slate-700"></span></div>
+          <div>
+            <strong class="text-slate-900 block mb-1">Catatan Perbandingan Cara Biasa vs Skema Horner:</strong>
+            <p id="sum-comparison" class="text-slate-700 italic bg-white p-3 rounded-xl border border-slate-200"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="max-w-6xl mx-auto px-4 sm:px-6 py-8 text-center text-xs text-slate-400 no-print">
+    Media Pembelajaran Interaktif Suku Banyak (Polinomial) • Dirancang untuk Eksplorasi Mandiri Siswa
+  </footer>
+
+  <!-- ========================================================= -->
+  <!-- JAVASCRIPT LOGIKA INTERAKTIF                              -->
+  <!-- ========================================================= -->
+  <script>
+    // -----------------------------------------------------------
+    // 1. DATA LATIHAN SOAL (7 PILIHAN GANDA & 3 ESSAY)
+    // -----------------------------------------------------------
+    const mcqQuestions = [
+      {
+        id: 1,
+        question: "Derajat dari suku banyak $P(x) = 6x^5 - 4x^3 + 9x^2 - 12$ adalah ...",
+        options: ["2", "3", "5", "6", "12"],
+        correctIndex: 2, // C. 5
+        explanation: "Derajat suku banyak adalah pangkat tertinggi dari variabel $x$ yang koefisiennya tidak nol. Pada $P(x) = 6x^5 - 4x^3 + 9x^2 - 12$, pangkat tertinggi variabel $x$ adalah $5$."
+      },
+      {
+        id: 2,
+        question: "Perhatikan bentuk-bentuk aljabar berikut:<br>(1) $x^4 - 3x^2 + 5$<br>(2) $2x^3 + \\frac{4}{x^2} - 1$<br>(3) $\\sqrt{x^3} + 2x - 7$<br>(4) $-x^2 + 8x - 3$<br>Bentuk yang merupakan suku banyak ditunjukkan oleh nomor ...",
+        options: ["(1) dan (2)", "(1) dan (4)", "(2) dan (3)", "(2) dan (4)", "(3) dan (4)"],
+        correctIndex: 1, // B. (1) dan (4)
+        explanation: "Suku banyak mensyaratkan semua pangkat variabel berupa bilangan cacah. Pernyataan (2) memuat $\\frac{4}{x^2} = 4x^{-2}$ (pangkat negatif) dan (3) memuat $\\sqrt{x^3} = x^{3/2}$ (pangkat pecahan). Jadi yang merupakan suku banyak adalah (1) dan (4)."
+      },
+      {
+        id: 3,
+        question: "Koefisien $x^3$ dan konstanta berturut-turut dari suku banyak $f(x) = -7x^4 + 5x^3 - 2x + 11$ adalah ...",
+        options: ["5 dan 11", "-7 dan 11", "5 dan -11", "-5 dan 11", "3 dan 11"],
+        correctIndex: 0, // A. 5 dan 11
+        explanation: "Suku yang memuat $x^3$ adalah $+5x^3$, sehingga koefisien $x^3$ adalah $5$. Suku tetap (konstanta) yang tidak memuat variabel $x$ adalah $11$."
+      },
+      {
+        id: 4,
+        question: "Derajat suku banyak dari hasil perkalian $(x^2 - 2)(3x^3 + 4x - 1)$ adalah ...",
+        options: ["2", "3", "5", "6", "8"],
+        correctIndex: 2, // C. 5
+        explanation: "Jika dijabarkan, suku dengan pangkat tertinggi diperoleh dari perkalian $x^2 \\cdot 3x^3 = 3x^{2+3} = 3x^5$. Dengan demikian derajat hasil perkaliannya adalah $5$."
+      },
+      {
+        id: 5,
+        question: "Diketahui kesamaan suku banyak $(p - 1)x^2 + 5x + (q + 2) \\equiv 4x^2 + 5x - 3$. Nilai $p + q$ adalah ...",
+        options: ["-1", "0", "1", "5", "10"],
+        correctIndex: 1, // B. 0
+        explanation: "Samakan koefisien suku sejenis:<br>• Koefisien $x^2$: $p - 1 = 4 \\implies p = 5$<br>• Konstanta: $q + 2 = -3 \\implies q = -5$<br>Maka $p + q = 5 + (-5) = 0$."
+      },
+      {
+        id: 6,
+        question: "Nilai suku banyak $P(x) = x^3 - 4x^2 + 6x - 2$ untuk $x = 2$ adalah ...",
+        options: ["2", "4", "6", "8", "10"],
+        correctIndex: 0, // A. 2
+        explanation: "Dengan substitusi $x = 2$:<br>$P(2) = (2)^3 - 4(2)^2 + 6(2) - 2 = 8 - 16 + 12 - 2 = 2$."
+      },
+      {
+        id: 7,
+        question: "Jika suku banyak $Q(x) = 2x^3 + ax^2 - 5x + 4$ memiliki nilai $Q(-1) = 9$, maka nilai $a$ adalah ...",
+        options: ["-2", "0", "2", "4", "6"],
+        correctIndex: 2, // C. 2
+        explanation: "Substitusikan $x = -1$ ke $Q(x)$:<br>$Q(-1) = 2(-1)^3 + a(-1)^2 - 5(-1) + 4 = 9$<br>$-2 + a + 5 + 4 = 9 \\implies a + 7 = 9 \\implies a = 2$."
+      }
+    ];
+
+    const essayQuestions = [
+      {
+        id: 8,
+        title: "Soal 8 (Menentukan Derajat & Penyederhanaan)",
+        question: "Sederhanakan suku banyak $R(x) = (x + 2)^2 - (2x - 3)(x + 1)$, kemudian tentukan derajatnya serta koefisien dari $x$!",
+        solution: `
+          <p><strong>Langkah 1: Jabarkan masing-masing perkalian</strong></p>
+          <p>• $(x + 2)^2 = x^2 + 4x + 4$</p>
+          <p>• $(2x - 3)(x + 1) = 2x^2 + 2x - 3x - 3 = 2x^2 - x - 3$</p>
+          <p><strong>Langkah 2: Kurangkan kedua bentuk tersebut</strong></p>
+          <p>$R(x) = (x^2 + 4x + 4) - (2x^2 - x - 3)$</p>
+          <p>$R(x) = x^2 + 4x + 4 - 2x^2 + x + 3 = -x^2 + 5x + 7$</p>
+          <p><strong>Kesimpulan:</strong> Derajat suku banyak $R(x)$ adalah <strong>$2$</strong> dan koefisien dari $x$ adalah <strong>$5$</strong>.</p>
+        `
+      },
+      {
+        id: 9,
+        title: "Soal 9 (Menentukan Parameter Kesamaan Polinomial)",
+        question: "Diketahui suku banyak $A(x) = (m + 2)x^3 + (2n - 1)x^2 - 6x + 4$ dan $B(x) = 5x^3 + 7x^2 - 6x + (k - 1)$. Jika $A(x) \\equiv B(x)$, tentukan nilai $m$, $n$, dan $k$!",
+        solution: `
+          <p>Karena $A(x) \\equiv B(x)$, koefisien suku-suku yang berpangkat sama bernilai sama:</p>
+          <ul class="list-disc list-inside space-y-1">
+            <li>Koefisien $x^3$: $m + 2 = 5 \\implies m = 5 - 2 = \\mathbf{3}$</li>
+            <li>Koefisien $x^2$: $2n - 1 = 7 \\implies 2n = 8 \\implies n = \\mathbf{4}$</li>
+            <li>Konstanta: $4 = k - 1 \\implies k = 4 + 1 = \\mathbf{5}$</li>
+          </ul>
+          <p><strong>Kesimpulan:</strong> Nilai $m = 3$, $n = 4$, dan $k = 5$.</p>
+        `
+      },
+      {
+        id: 10,
+        title: "Soal 10 (Nilai Suku Banyak dengan Cara Biasa & Horner)",
+        question: "Diketahui suku banyak $P(x) = 3x^4 - 2x^2 + 5x - 6$. Hitunglah nilai $P(-2)$ menggunakan <strong>cara biasa</strong> dan <strong>skema Horner</strong>!",
+        solution: `
+          <p><strong>1. Cara Substitusi Biasa:</strong></p>
+          <p>$P(-2) = 3(-2)^4 - 2(-2)^2 + 5(-2) - 6$</p>
+          <p>$P(-2) = 3(16) - 2(4) - 10 - 6 = 48 - 8 - 10 - 6 = \\mathbf{24}$</p>
+          <p class="mt-2"><strong>2. Cara Horner (perhatikan koefisien $x^3$ adalah $0$):</strong></p>
+          <p>Susunan koefisien dari $x^4$ ke konstanta: $[3, \\; 0, \\; -2, \\; 5, \\; -6]$ dengan $k = -2$.</p>
+          <ul class="list-disc list-inside space-y-0.5">
+            <li>Turunkan $3$</li>
+            <li>$3 \\times (-2) = -6 \\rightarrow 0 + (-6) = -6$</li>
+            <li>$-6 \\times (-2) = 12 \\rightarrow -2 + 12 = 10$</li>
+            <li>$10 \\times (-2) = -20 \\rightarrow 5 + (-20) = -15$</li>
+            <li>$-15 \\times (-2) = 30 \\rightarrow -6 + 30 = \\mathbf{24}$</li>
+          </ul>
+          <p><strong>Kesimpulan:</strong> Nilai $P(-2) = \\mathbf{24}$.</p>
+        `
+      }
+    ];
+
+    // -----------------------------------------------------------
+    // 2. STATE APLIKASI & PROGRES BELAJAR
+    // -----------------------------------------------------------
+    const appState = {
+      activeTab: 'beranda',
+      visitedTabs: new Set(['beranda']),
+      visitedTopics: new Set(['A']),
+      mcqAnswers: {}, // { questionId: selectedOptionIndex }
+      essayChecked: {}, // { questionId: true }
+      confidenceLevel: 4,
+      reflectionSaved: false
+    };
+
+    // Render KaTeX dengan aman
+    function renderMathSafe(container = document.body) {
+      if (typeof renderMathInElement === 'function') {
+        try {
+          renderMathInElement(container, {
+            delimiters: [
+              { left: '$$', right: '$$', display: true },
+              { left: '$', right: '$', display: false }
+            ],
+            throwOnError: false
+          });
+        } catch (err) {
+          console.warn('KaTeX render warning:', err);
+        }
+      }
+    }
+
+    // Notifikasi Toast (Pengganti alert())
+    let toastTimer = null;
+    function showToast(message, icon = 'ℹ️') {
+      const box = document.getElementById('toast-box');
+      document.getElementById('toast-message').textContent = message;
+      document.getElementById('toast-icon').textContent = icon;
+      box.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.add('hidden');
+      }, 3200);
+    }
+
+    // Update Progress Bar Global
+    function updateGlobalProgress() {
+      // Bobot: 4 tab utama (20%), 4 topik materi (20%), 7 soal PG (40%), refleksi (20%)
+      const tabScore = (appState.visitedTabs.size / 4) * 20;
+      const topicScore = (appState.visitedTopics.size / 4) * 20;
+      const mcqCount = Object.keys(appState.mcqAnswers).length;
+      const mcqProgress = (mcqCount / mcqQuestions.length) * 40;
+      const refScore = appState.reflectionSaved ? 20 : 0;
+
+      const total = Math.min(100, Math.round(tabScore + topicScore + mcqProgress + refScore));
+      document.getElementById('global-progress-bar').style.width = `${total}%`;
+      document.getElementById('global-progress-label').textContent = `Progres Belajar: ${total}%`;
+      document.getElementById('progress-text-mobile').textContent = `${total}%`;
+    }
+
+    // -----------------------------------------------------------
+    // 3. NAVIGASI TAB UTAMA & SUB-TAB MATERI
+    // -----------------------------------------------------------
+    function switchMainTab(tabName) {
+      appState.activeTab = tabName;
+      appState.visitedTabs.add(tabName);
+
+      // Sembunyikan semua panel
+      document.querySelectorAll('.tab-panel').forEach(panel => {
+        panel.classList.add('hidden');
+      });
+
+      // Tampilkan panel terpilih
+      const targetPanel = document.getElementById(`panel-${tabName}`);
+      if (targetPanel) {
+        targetPanel.classList.remove('hidden');
+        renderMathSafe(targetPanel);
+      }
+
+      // Update gaya tombol navigasi
+      document.querySelectorAll('.main-nav-btn').forEach(btn => {
+        btn.className = 'main-nav-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition-all text-slate-600 hover:bg-slate-100';
+      });
+      const activeBtn = document.getElementById(`nav-${tabName}`);
+      if (activeBtn) {
+        activeBtn.className = 'main-nav-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition-all bg-indigo-600 text-white shadow-sm';
+      }
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      updateGlobalProgress();
+    }
+
+    function openTopicFromHome(topicCode) {
+      switchMainTab('materi');
+      switchTopicTab(topicCode);
+    }
+
+    function switchTopicTab(topicCode) {
+      appState.visitedTopics.add(topicCode);
+      document.getElementById('topic-read-badge').textContent = `Topik Dipelajari: ${appState.visitedTopics.size}/4`;
+
+      // Reset tombol sub-tab
+      ['A', 'B', 'C', 'D'].forEach(code => {
+        const btn = document.getElementById(`topic-btn-${code}`);
+        const content = document.getElementById(`topic-content-${code}`);
+        if (code === topicCode) {
+          btn.className = 'topic-tab-btn p-3 rounded-2xl text-left border-2 border-indigo-600 bg-indigo-50/70 transition-all';
+          btn.querySelector('div:first-child').className = 'text-xs font-bold text-indigo-600';
+          content.classList.remove('hidden');
+          renderMathSafe(content);
+        } else {
+          btn.className = 'topic-tab-btn p-3 rounded-2xl text-left border-2 border-slate-200 bg-white hover:border-indigo-300 transition-all';
+          btn.querySelector('div:first-child').className = 'text-xs font-bold text-slate-500';
+          content.classList.add('hidden');
+        }
+      });
+
+      updateGlobalProgress();
+    }
+
+    function toggleSolution(id) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.classList.toggle('hidden');
+        if (!el.classList.contains('hidden')) {
+          renderMathSafe(el);
+        }
+      }
+    }
+
+    // -----------------------------------------------------------
+    // 4. SIMULATOR INTERAKTIF SUKU BANYAK (SUBSTITUSI & HORNER)
+    // -----------------------------------------------------------
+    function buildSimulatorInputs(defaultCoeffs = null) {
+      const degree = parseInt(document.getElementById('sim-degree').value, 10);
+      const container = document.getElementById('sim-coeff-container');
+      container.innerHTML = '';
+
+      // Default contoh P(x) = 2x^3 - 5x^2 + 3x - 8
+      const fallback = degree === 4 ? [3, 0, -2, 5, -6] : degree === 3 ? [2, -5, 3, -8] : [2, -3, 4];
+      const coeffs = defaultCoeffs || fallback;
+
+      for (let power = degree; power >= 0; power--) {
+        const idx = degree - power;
+        const val = coeffs[idx] !== undefined ? coeffs[idx] : 1;
+        const label = power === 0 ? 'Konstanta' : power === 1 ? 'Koef. x' : `Koef. x^${power}`;
+
+        const wrapper = document.createElement('div');
+        wrapper.innerHTML = `
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">${label}</label>
+          <input type="number" step="any" value="${val}" data-power="${power}" oninput="calculateSimulator()"
+            class="sim-coeff-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        `;
+        container.appendChild(wrapper);
+      }
+
+      calculateSimulator();
+    }
+
+    function loadPresetSimulator() {
+      const presets = [
+        { deg: 3, coeffs: [2, -5, 3, -8], x: 3 },
+        { deg: 4, coeffs: [3, 0, -2, 5, -6], x: -2 },
+        { deg: 3, coeffs: [1, -4, 6, -2], x: 2 },
+        { deg: 2, coeffs: [4, -7, 5], x: -1 }
+      ];
+      const pick = presets[Math.floor(Math.random() * presets.length)];
+      document.getElementById('sim-degree').value = pick.deg;
+      document.getElementById('sim-x-val').value = pick.x;
+      buildSimulatorInputs(pick.coeffs);
+      showToast('Contoh soal baru dimuat ke dalam simulator!', '🎲');
+    }
+
+    function formatPolynomialHTML(coeffs, degree) {
+      let parts = [];
+      coeffs.forEach((c, idx) => {
+        const p = degree - idx;
+        if (c === 0 && degree > 0) return;
+
+        const sign = c < 0 ? ' - ' : parts.length > 0 ? ' + ' : '';
+        const absC = Math.abs(c);
+        const coeffStr = (absC === 1 && p > 0) ? '' : `${absC}`;
+        const varStr = p === 0 ? '' : p === 1 ? 'x' : `x<sup>${p}</sup>`;
+        parts.push(`${sign}${coeffStr}${varStr}`);
+      });
+      return parts.length > 0 ? parts.join('') : '0';
+    }
+
+    function calculateSimulator() {
+      const degree = parseInt(document.getElementById('sim-degree').value, 10);
+      const inputs = Array.from(document.querySelectorAll('.sim-coeff-input'));
+      const coeffs = inputs.map(inp => {
+        const v = parseFloat(inp.value);
+        return Number.isNaN(v) ? 0 : v;
+      });
+      const xRaw = parseFloat(document.getElementById('sim-x-val').value);
+      const k = Number.isNaN(xRaw) ? 0 : xRaw;
+
+      // 1. Identitas Polinomial
+      const polyHTML = `P(x) = ${formatPolynomialHTML(coeffs, degree)}`;
+      document.getElementById('sim-poly-str').innerHTML = polyHTML;
+
+      // Cari derajat aktual (koefisien != 0)
+      let actualDegree = 0;
+      let leadingCoeff = 0;
+      for (let i = 0; i < coeffs.length; i++) {
+        if (coeffs[i] !== 0) {
+          actualDegree = degree - i;
+          leadingCoeff = coeffs[i];
+          break;
+        }
+      }
+      const constantVal = coeffs[coeffs.length - 1];
+      document.getElementById('sim-deg-str').innerHTML = `Derajat ${actualDegree} (Suku utama: ${leadingCoeff}x<sup>${actualDegree}</sup>)`;
+
+      // 2. Hitung Cara Substitusi Biasa
+      let subLine1 = [];
+      let subLine2 = [];
+      let termValues = [];
+
+      coeffs.forEach((c, idx) => {
+        const p = degree - idx;
+        const powered = Math.pow(k, p);
+        const termVal = c * powered;
+        termValues.push(termVal);
+
+        if (p === 0) {
+          subLine1.push(`(${c})`);
+          subLine2.push(`(${c})`);
+        } else if (p === 1) {
+          subLine1.push(`${c}(${k})`);
+          subLine2.push(`${c}(${k})`);
+        } else {
+          subLine1.push(`${c}(${k})<sup>${p}</sup>`);
+          subLine2.push(`${c}(${powered})`);
+        }
+      });
+
+      const finalResult = termValues.reduce((acc, v) => acc + v, 0);
+      document.getElementById('sim-const-str').innerHTML = `Konstanta = ${constantVal} • P(${k}) = <span class="underline">${finalResult}</span>`;
+
+      const subStepsHTML = `
+        <div><strong>P(${k})</strong> = ${subLine1.join(' + ')}</div>
+        <div><strong>P(${k})</strong> = ${subLine2.join(' + ')}</div>
+        <div><strong>P(${k})</strong> = ${termValues.map(v => (v < 0 ? `(${v})` : v)).join(' + ')}</div>
+        <div class="pt-1.5 mt-1.5 border-t border-slate-200 text-indigo-700 font-bold text-base">
+          Hasil Akhir: P(${k}) = ${finalResult}
+        </div>
+      `;
+      document.getElementById('sim-sub-steps').innerHTML = subStepsHTML;
+
+      // 3. Hitung & Visualisasikan Skema Horner
+      const multRow = [null];
+      const sumRow = [coeffs[0]];
+
+      for (let i = 1; i < coeffs.length; i++) {
+        const m = sumRow[i - 1] * k;
+        const s = coeffs[i] + m;
+        multRow.push(m);
+        sumRow.push(s);
+      }
+
+      let headerCols = '<th class="p-1.5 text-slate-400"></th>';
+      for (let p = degree; p >= 0; p--) {
+        headerCols += `<th class="p-1.5 text-xs font-semibold text-slate-500">x<sup>${p}</sup></th>`;
+      }
+
+      const row1Cols = coeffs.map(c => `<td class="p-2 font-bold text-slate-800">${c}</td>`).join('');
+      const row2Cols = multRow.map((m, idx) => {
+        if (idx === 0) {
+          return `<td class="p-2 border-b-2 border-indigo-600 text-slate-400 font-bold">↓</td>`;
+        }
+        return `<td class="p-2 border-b-2 border-indigo-600 font-semibold text-blue-600">${m}</td>`;
+      }).join('');
+
+      const row3Cols = sumRow.map((s, idx) => {
+        if (idx === sumRow.length - 1) {
+          return `<td class="p-2 font-extrabold bg-emerald-100 text-emerald-800 rounded-xl border border-emerald-300">${s}</td>`;
+        }
+        return `<td class="p-2 font-bold text-slate-900">${s}</td>`;
+      }).join('');
+
+      const hornerHTML = `
+        <table class="w-full text-center text-sm border-collapse">
+          <thead>
+            <tr>${headerCols}</tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="p-2 font-extrabold text-indigo-700 border-r-2 border-indigo-600 whitespace-nowrap">x = ${k}</td>
+              ${row1Cols}
+            </tr>
+            <tr>
+              <td class="p-2 text-xs font-semibold text-slate-500 border-r-2 border-b-2 border-indigo-600 whitespace-nowrap">Kali (${k})</td>
+              ${row2Cols}
+            </tr>
+            <tr>
+              <td class="p-2 text-xs font-bold text-emerald-700 whitespace-nowrap">Jumlah (+)</td>
+              ${row3Cols}
+            </tr>
+          </tbody>
+        </table>
+      `;
+      document.getElementById('sim-horner-table').innerHTML = hornerHTML;
+    }
+
+    // -----------------------------------------------------------
+    // 5. RENDER & LOGIKA LATIHAN SOAL (PG & ESSAY)
+    // -----------------------------------------------------------
+    function renderQuiz() {
+      // Render 7 Soal Pilihan Ganda
+      const mcqContainer = document.getElementById('mcq-container');
+      mcqContainer.innerHTML = '';
+
+      mcqQuestions.forEach((q, qIdx) => {
+        const userAns = appState.mcqAnswers[q.id];
+        const isAnswered = userAns !== undefined;
+        const letters = ['A', 'B', 'C', 'D', 'E'];
+
+        const optionsHTML = q.options.map((opt, optIdx) => {
+          let btnClass = 'border-slate-200 bg-white hover:border-indigo-400 hover:bg-indigo-50/40 text-slate-800';
+          let badgeClass = 'bg-slate-100 text-slate-700';
+
+          if (isAnswered) {
+            if (optIdx === q.correctIndex) {
+              btnClass = 'border-emerald-500 bg-emerald-50 text-emerald-950 font-semibold';
+              badgeClass = 'bg-emerald-600 text-white';
+            } else if (optIdx === userAns && userAns !== q.correctIndex) {
+              btnClass = 'border-rose-400 bg-rose-50 text-rose-950';
+              badgeClass = 'bg-rose-600 text-white';
+            } else {
+              btnClass = 'border-slate-200 bg-slate-50/70 text-slate-400';
+            }
+          }
+
+          return `
+            <button type="button" onclick="selectMcqOption(${q.id}, ${optIdx})"
+              class="w-full text-left p-3.5 rounded-2xl border-2 transition-all flex items-center gap-3 ${btnClass}">
+              <span class="w-7 h-7 rounded-xl flex items-center justify-center text-xs font-extrabold shrink-0 ${badgeClass}">
+                ${letters[optIdx]}
+              </span>
+              <span class="text-sm sm:text-base">${opt}</span>
+            </button>
+          `;
+        }).join('');
+
+        let feedbackHTML = '';
+        if (isAnswered) {
+          const isCorrect = userAns === q.correctIndex;
+          feedbackHTML = `
+            <div class="mt-4 p-4 rounded-2xl ${isCorrect ? 'bg-emerald-50 border border-emerald-200' : 'bg-amber-50 border border-amber-200'} space-y-1.5">
+              <div class="text-sm font-extrabold ${isCorrect ? 'text-emerald-800' : 'text-amber-900'}">
+                ${isCorrect ? '✅ Jawaban Kamu Benar!' : `❌ Kurang Tepat. Kunci Jawaban: ${letters[q.correctIndex]}`}
+              </div>
+              <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">${q.explanation}</p>
+            </div>
+          `;
+        }
+
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm';
+        card.innerHTML = `
+          <div class="flex items-start gap-3 mb-4">
+            <span class="px-3 py-1 rounded-xl bg-indigo-50 text-indigo-700 font-extrabold text-xs shrink-0 mt-0.5">
+              Soal ${qIdx + 1}
+            </span>
+            <div class="text-sm sm:text-base font-semibold text-slate-900 leading-relaxed">${q.question}</div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            ${optionsHTML}
+          </div>
+          ${feedbackHTML}
+        `;
+        mcqContainer.appendChild(card);
+      });
+
+      // Render 3 Soal Essay
+      const essayContainer = document.getElementById('essay-container');
+      essayContainer.innerHTML = '';
+
+      essayQuestions.forEach(eq => {
+        const isChecked = !!appState.essayChecked[eq.id];
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4';
+        card.innerHTML = `
+          <div class="space-y-1.5">
+            <span class="inline-block px-3 py-1 rounded-xl bg-emerald-50 text-emerald-700 font-extrabold text-xs">
+              ${eq.title}
+            </span>
+            <p class="text-sm sm:text-base font-semibold text-slate-900 leading-relaxed">${eq.question}</p>
+          </div>
+
+          <div>
+            <label for="essay-input-${eq.id}" class="block text-xs font-bold text-slate-600 mb-1.5">
+              Tuliskan langkah pengerjaanmu di sini:
+            </label>
+            <textarea id="essay-input-${eq.id}" rows="3" placeholder="Ketik langkah penyelesaianmu sebelum membuka kunci jawaban..."
+              class="w-full rounded-2xl border border-slate-300 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <button type="button" onclick="toggleEssaySolution(${eq.id})"
+              class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all">
+              ${isChecked ? 'Sembunyikan Kunci & Pembahasan' : '🔍 Cek Kunci & Pembahasan'}
+            </button>
+            ${isChecked ? '<span class="text-xs font-bold text-emerald-700">✓ Pembahasan telah dibuka</span>' : ''}
+          </div>
+
+          <div id="essay-sol-${eq.id}" class="${isChecked ? '' : 'hidden'} p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 text-sm text-slate-800 space-y-1.5 leading-relaxed">
+            <div class="font-extrabold text-emerald-900 mb-1">📘 Kunci Jawaban & Langkah Penyelesaian:</div>
+            ${eq.solution}
+          </div>
+        `;
+        essayContainer.appendChild(card);
+      });
+
+      updateQuizScore();
+      renderMathSafe(document.getElementById('panel-latihan'));
+    }
+
+    function selectMcqOption(questionId, optionIdx) {
+      appState.mcqAnswers[questionId] = optionIdx;
+      renderQuiz();
+      updateGlobalProgress();
+    }
+
+    function toggleEssaySolution(questionId) {
+      appState.essayChecked[questionId] = !appState.essayChecked[questionId];
+      // Simpan teks jawaban essay sementara agar tidak hilang saat re-render
+      const savedTexts = {};
+      essayQuestions.forEach(eq => {
+        const el = document.getElementById(`essay-input-${eq.id}`);
+        if (el) savedTexts[eq.id] = el.value;
+      });
+
+      renderQuiz();
+
+      essayQuestions.forEach(eq => {
+        const el = document.getElementById(`essay-input-${eq.id}`);
+        if (el && savedTexts[eq.id]) el.value = savedTexts[eq.id];
+      });
+    }
+
+    function getMcqScore() {
+      let correct = 0;
+      mcqQuestions.forEach(q => {
+        if (appState.mcqAnswers[q.id] === q.correctIndex) correct++;
+      });
+      return Math.round((correct / mcqQuestions.length) * 100);
+    }
+
+    function updateQuizScore() {
+      const score = getMcqScore();
+      document.getElementById('quiz-score-display').textContent = `${score} / 100`;
+    }
+
+    function resetQuiz() {
+      appState.mcqAnswers = {};
+      appState.essayChecked = {};
+      renderQuiz();
+      updateGlobalProgress();
+      showToast('Latihan soal telah direset. Silakan kerjakan kembali!', '🔄');
+    }
+
+    // -----------------------------------------------------------
+    // 6. REFLEKSI PEMBELAJARAN & RINGKASAN HASIL BELAJAR
+    // -----------------------------------------------------------
+    function selectConfidence(level) {
+      appState.confidenceLevel = level;
+      document.querySelectorAll('.conf-btn').forEach(btn => {
+        const val = parseInt(btn.getAttribute('data-val'), 10);
+        if (val === level) {
+          btn.className = 'conf-btn p-3 rounded-2xl border-2 border-indigo-600 bg-indigo-50 text-center transition-all';
+          btn.querySelector('div:last-child').className = 'text-xs font-bold text-indigo-800 mt-1';
+        } else {
+          btn.className = 'conf-btn p-3 rounded-2xl border-2 border-slate-200 hover:border-indigo-400 text-center transition-all';
+          btn.querySelector('div:last-child').className = 'text-xs font-bold text-slate-700 mt-1';
+        }
+      });
+    }
+
+    function handleSaveReflection(event) {
+      event.preventDefault();
+      const name = document.getElementById('student-name').value.trim();
+      const studentClass = document.getElementById('student-class').value.trim();
+      const easiest = document.getElementById('ref-easiest').value;
+      const hardest = document.getElementById('ref-hardest').value;
+      const comparison = document.getElementById('ref-comparison').value.trim();
+
+      if (!name || !studentClass || !comparison) {
+        showToast('Mohon lengkapi nama, kelas, dan catatan refleksimu terlebih dahulu.', '⚠️');
+        return;
+      }
+
+      appState.reflectionSaved = true;
+      updateGlobalProgress();
+
+      const score = getMcqScore();
+      const answeredCount = Object.keys(appState.mcqAnswers).length;
+      const essayDoneCount = Object.keys(appState.essayChecked).filter(k => appState.essayChecked[k]).length;
+
+      const confLabels = {
+        1: '1 / 5 (Belum Yakin)',
+        2: '2 / 5 (Kurang Yakin)',
+        3: '3 / 5 (Cukup Yakin)',
+        4: '4 / 5 (Yakin)',
+        5: '5 / 5 (Sangat Yakin)'
+      };
+
+      document.getElementById('sum-student-header').textContent = `${name} — Kelas ${studentClass}`;
+      document.getElementById('sum-timestamp').textContent = `Disimpan pada ${new Date().toLocaleString('id-ID')}`;
+      document.getElementById('sum-mcq-score').textContent = `${score} / 100 (${answeredCount}/7 terjawab)`;
+      document.getElementById('sum-essay-status').textContent = `${essayDoneCount} / 3 Soal Dicek`;
+      document.getElementById('sum-confidence').textContent = confLabels[appState.confidenceLevel];
+      document.getElementById('sum-easiest').textContent = easiest;
+      document.getElementById('sum-hardest').textContent = hardest;
+      document.getElementById('sum-comparison').textContent = `"${comparison}"`;
+
+      const summaryCard = document.getElementById('summary-card');
+      summaryCard.classList.remove('hidden');
+      summaryCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+      showToast('Refleksi & ringkasan belajar berhasil disimpan!', '🎉');
+    }
+
+    // -----------------------------------------------------------
+    // 7. INISIALISASI SAAT HALAMAN DIMUAT
+    // -----------------------------------------------------------
+    window.addEventListener('DOMContentLoaded', () => {
+      buildSimulatorInputs();
+      renderQuiz();
+      updateGlobalProgress();
+      renderMathSafe();
+    });
+  </script>
+</body>
+</html>
